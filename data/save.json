@@ -1,0 +1,19 @@
+{
+  "players": {
+    "Player1": {
+      "xp": 165,
+      "battles": 3,
+      "correct_predictions": 2,
+      "challenges": 1,
+      "best_challenge": 100,
+      "tournaments": 1,
+      "quizzes": 0,
+      "best_quiz": 0
+    }
+  },
+  "last_player": "Player1",
+  "settings": {
+    "animations": true,
+    "quantum": 2
+  }
+}
