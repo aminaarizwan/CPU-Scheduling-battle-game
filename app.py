@@ -34,8 +34,19 @@ if __name__ == "__main__" and not _under_streamlit():
 import streamlit as st
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_LOGO_PATH = os.path.join(_HERE, "data", "logo.png")
-_PAGE_ICON = _LOGO_PATH if os.path.exists(_LOGO_PATH) else "⚔️"
+
+
+def _find_logo() -> tuple[str | None, str]:
+    """Return (file_path, mime_type) for logo.jpeg, logo.jpg, or logo.png in data/."""
+    for ext, mime in (("jpeg", "image/jpeg"), ("jpg", "image/jpeg"), ("png", "image/png")):
+        candidate = os.path.join(_HERE, "data", f"logo.{ext}")
+        if os.path.exists(candidate):
+            return candidate, mime
+    return None, "image/jpeg"
+
+
+_LOGO_PATH, _LOGO_MIME = _find_logo()
+_PAGE_ICON = _LOGO_PATH if _LOGO_PATH else "⚔️"
 
 st.set_page_config(
     page_title="CPU BATTLE ARENA · Real-Time AI Fighter",
@@ -261,12 +272,12 @@ def _ai_ready() -> bool:
 
 
 def _logo_b64() -> str:
-    """Return base64 data URI for data/logo.png so inline HTML always renders reliably."""
-    if not os.path.exists(_LOGO_PATH):
+    """Return base64 data URI for the logo so inline HTML always renders reliably."""
+    if not _LOGO_PATH or not os.path.exists(_LOGO_PATH):
         return ""
     with open(_LOGO_PATH, "rb") as f:
         encoded = base64.b64encode(f.read()).decode("ascii")
-    return f"data:image/png;base64,{encoded}"
+    return f"data:{_LOGO_MIME};base64,{encoded}"
 
 
 def _render_arcade_topbar() -> None:
@@ -303,7 +314,7 @@ def _render_arcade_topbar() -> None:
 
 def sidebar() -> str:
     with st.sidebar:
-        if os.path.exists(_LOGO_PATH):
+        if _LOGO_PATH and os.path.exists(_LOGO_PATH):
             st.image(_LOGO_PATH, use_container_width=True)
         else:
             theme.md(
