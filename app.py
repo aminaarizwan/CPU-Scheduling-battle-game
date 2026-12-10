@@ -5,6 +5,7 @@ Start it ANY of these ways (all open the web page in your browser):
     python main.py
     python -m streamlit run app.py
 """
+import base64
 import os
 import subprocess
 import sys
@@ -32,9 +33,13 @@ if __name__ == "__main__" and not _under_streamlit():
 
 import streamlit as st
 
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_LOGO_PATH = os.path.join(_HERE, "data", "logo.png")
+_PAGE_ICON = _LOGO_PATH if os.path.exists(_LOGO_PATH) else "⚔️"
+
 st.set_page_config(
-    page_title="⚔️ CPU BATTLE ARENA · Real-Time AI Fighter",
-    page_icon="⚔️",
+    page_title="CPU BATTLE ARENA · Real-Time AI Fighter",
+    page_icon=_PAGE_ICON,
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -252,8 +257,16 @@ div.stButton > button:hover {
 
 
 def _ai_ready() -> bool:
-    here = os.path.dirname(os.path.abspath(__file__))
-    return os.path.exists(os.path.join(here, "data", "ai_model.pkl"))
+    return os.path.exists(os.path.join(_HERE, "data", "ai_model.pkl"))
+
+
+def _logo_b64() -> str:
+    """Return base64 data URI for data/logo.png so inline HTML always renders reliably."""
+    if not os.path.exists(_LOGO_PATH):
+        return ""
+    with open(_LOGO_PATH, "rb") as f:
+        encoded = base64.b64encode(f.read()).decode("ascii")
+    return f"data:image/png;base64,{encoded}"
 
 
 def _render_arcade_topbar() -> None:
@@ -261,10 +274,17 @@ def _render_arcade_topbar() -> None:
     level, title, _, _ = level_info(p["xp"])
     ai_status = "🤖 AI BOSS ONLINE" if _ai_ready() else "⚡ AI AUTO-READY"
     q_val = st.session_state.get("quantum", 2)
+    logo_uri = _logo_b64()
+    logo_img = (
+        f'<img src="{logo_uri}" style="height:34px;border-radius:6px;border:1px solid rgba(0,240,255,0.4);">'
+        if logo_uri
+        else ""
+    )
     st.markdown(
         f"""
         <div class="arcade-topbar">
             <div style="display:flex;align-items:center;gap:12px">
+                {logo_img}
                 <span class="arcade-live-badge">● LIVE ARENA</span>
                 <span class="arcade-font" style="font-weight:800;font-size:0.95rem;color:#f8fafc">
                     CPU SCHEDULING BATTLE ARENA
@@ -283,16 +303,19 @@ def _render_arcade_topbar() -> None:
 
 def sidebar() -> str:
     with st.sidebar:
-        theme.md(
-            '<div style="padding:12px;border-radius:12px;background:rgba(0,240,255,0.08);'
-            'border:1px solid rgba(0,240,255,0.3);margin-bottom:12px;text-align:center">'
-            '<div class="arcade-font" style="font-size:1.18rem;font-weight:900;'
-            'background:linear-gradient(90deg,#00f0ff,#ffd000,#ff2a85);'
-            '-webkit-background-clip:text;background-clip:text;color:transparent">'
-            '⚔️ CPU ARENA</div>'
-            '<div class="mono" style="font-size:0.7rem;color:#94a3b8;margin-top:3px">'
-            'REAL-TIME OS COMBAT ENGINE</div></div>'
-        )
+        if os.path.exists(_LOGO_PATH):
+            st.image(_LOGO_PATH, use_container_width=True)
+        else:
+            theme.md(
+                '<div style="padding:12px;border-radius:12px;background:rgba(0,240,255,0.08);'
+                'border:1px solid rgba(0,240,255,0.3);margin-bottom:12px;text-align:center">'
+                '<div class="arcade-font" style="font-size:1.18rem;font-weight:900;'
+                'background:linear-gradient(90deg,#00f0ff,#ffd000,#ff2a85);'
+                '-webkit-background-clip:text;background-clip:text;color:transparent">'
+                '⚔️ CPU ARENA</div>'
+                '<div class="mono" style="font-size:0.7rem;color:#94a3b8;margin-top:3px">'
+                'REAL-TIME OS COMBAT ENGINE</div></div>'
+            )
 
         name = st.text_input("Fighter Tag", value=st.session_state.player, max_chars=16, key="name_input")
         if name.strip() and name.strip() != st.session_state.player:
